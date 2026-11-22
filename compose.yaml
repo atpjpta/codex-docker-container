@@ -1,0 +1,58 @@
+name: codex-sandbox
+
+services:
+  codex:
+    # Build a locally pinned Codex image without passing credentials as args.
+    image: ${CODEX_IMAGE:-codex-sandbox:local}
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        CODEX_VERSION: ${CODEX_VERSION:-0.171.0}
+        PNPM_VERSION: ${PNPM_VERSION:-10.20.0}
+
+    # Compose reads this file at runtime; it may live anywhere on the host and
+    # is not mounted into the container or included in the image build context.
+    env_file:
+      - ${CODEX_ENV_FILE:?Set CODEX_ENV_FILE to an absolute credential-file path}
+    environment:
+      HOME: /home/codex
+      CODEX_HOME: /home/codex/.codex
+      CODEX_WORKSPACE_HISTORY: /var/lib/codex-history
+      CODEX_SQLITE_HOME: /var/lib/codex-history
+      TERM: ${TERM:-xterm-256color}
+
+    # Expose exactly one host workspace. run.sh resolves it to an absolute path.
+    volumes:
+      - type: bind
+        source: ${CODEX_WORKSPACE:?Set CODEX_WORKSPACE to an absolute directory}
+        target: /workspace
+        read_only: ${CODEX_WORKSPACE_READ_ONLY:-false}
+      - type: bind
+        source: ${CODEX_WORKSPACE_HISTORY:?Set CODEX_WORKSPACE_HISTORY to an absolute directory}
+        target: /var/lib/codex-history
+        bind:
+          create_host_path: false
+    working_dir: /workspace
+
+    # Match host ownership so Codex edits do not become root-owned host files.
+    user: "${CODEX_UID:?Set CODEX_UID}:${CODEX_GID:?Set CODEX_GID}"
+
+    # Keep the image immutable while providing disposable writable locations
+    # for Codex authentication, package caches, and temporary build artifacts.
+    read_only: true
+    tmpfs:
+      - /home/codex:rw,nosuid,nodev,exec,size=256m,uid=${CODEX_UID},gid=${CODEX_GID},mode=0700
+      - /tmp:rw,nosuid,nodev,exec,size=1g,mode=1777
+
+    # Docker is the outer sandbox: remove capabilities and privilege escalation
+    # while retaining the default outbound network needed to contact OpenAI.
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: ${CODEX_PIDS_LIMIT:-512}
+
+    # Preserve the interactive Codex TUI; run.sh disables TTY when piped.
+    stdin_open: true
+    tty: true

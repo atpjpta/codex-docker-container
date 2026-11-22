@@ -1,0 +1,7 @@
+# Deny the entire repository by default so credentials and workspaces can never
+# become image layers, even if files are added beside this Dockerfile later.
+**
+
+# The image build needs only its recipe and credential-free entrypoint.
+!Dockerfile
+!docker-entrypoint.sh

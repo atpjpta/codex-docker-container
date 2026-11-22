@@ -1,0 +1,8 @@
+# Never commit local Codex credentials.
+.env
+.env.*
+!.env.example
+
+# Keep local Codex state and generated editor files out of the repository.
+.codex/
+.DS_Store
