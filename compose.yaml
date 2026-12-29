@@ -22,7 +22,7 @@ services:
       CODEX_SQLITE_HOME: /var/lib/codex-history
       TERM: ${TERM:-xterm-256color}
 
-    # Expose exactly one host workspace. run.sh resolves it to an absolute path.
+    # Expose the selected workspace, its history, and explicitly staged files.
     volumes:
       - type: bind
         source: ${CODEX_WORKSPACE:?Set CODEX_WORKSPACE to an absolute directory}
@@ -31,6 +31,12 @@ services:
       - type: bind
         source: ${CODEX_WORKSPACE_HISTORY:?Set CODEX_WORKSPACE_HISTORY to an absolute directory}
         target: /var/lib/codex-history
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${CODEX_ATTACHMENTS:?Set CODEX_ATTACHMENTS to an absolute directory}
+        target: /attachments
+        read_only: true
         bind:
           create_host_path: false
     working_dir: /workspace
