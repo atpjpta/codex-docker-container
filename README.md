@@ -64,6 +64,51 @@ Everything after the workspace is forwarded to Codex:
 ./run.sh ./project exec "review this repository"
 ```
 
+### Copy text and attach images
+
+Interactive sessions use inline mode so your terminal handles selection
+and scrollback. Drag across text and press `Ctrl+Shift+C` to copy it in
+Ubuntu Terminal. Paste text with `Ctrl+Shift+V`. In an existing full-screen
+session, hold `Shift` **while dragging**, then press `Ctrl+Shift+C`.
+
+To copy the entire last Codex response, press `Ctrl+O` (the letter O).
+In terminals that support OSC 52, `/copy` also works.
+
+Start or resume the session with `run.sh` from your desktop terminal. Copy a
+screenshot and press `Ctrl+V` at the Codex prompt. You should see `[Image #1]`
+in the draft. If your terminal intercepts that key, use `Ctrl+Alt+V`.
+
+The launcher uses Python 3 on the host with `wl-clipboard`, `xclip`, or the
+system Python's GTK 3 bindings (`python3-gi` and `gir1.2-gtk-3.0` on Ubuntu).
+It prints the selected backend at startup. Inside the container,
+`printenv CODEX_HOST_CLIPBOARD` shows the same backend or why the shortcuts
+are unavailable. If it says `missing-tools` on Ubuntu, install
+`wl-clipboard` on the host for Wayland or `xclip` for X11, then relaunch.
+Codex may show “Copy unconfirmed” because the terminal protocol doesn't
+acknowledge clipboard writes. Paste into a desktop app to check the result.
+
+If your terminal reserves both shortcuts, use `./run.sh --attach ./project` from a
+second host terminal to stage a clipboard image. For a saved image or another
+file, pass its host path. You can supply several files, including files outside
+the workspace.
+
+```sh
+./run.sh --attach ./project "$HOME/Pictures/screenshot.png"
+```
+
+Copy each printed `/attachments/…` path and paste it by itself into the
+running Codex prompt. Codex turns a supported image path into an image
+attachment. For other files, include the path in your prompt and ask Codex to
+read it.
+
+Staged copies are available across launches for that workspace, including when
+the workspace is mounted read-only. They are stored under
+`${XDG_STATE_HOME:-$HOME/.local/state}/codex-sandbox/attachments/<folder-hash>/`
+on the host. You can remove the copies there when you no longer need them.
+The container sees this directory read-only and the clipboard is read on the
+host only when you use the image shortcut or run clipboard image import.
+Set `CODEX_IMAGE_PASTE=0` when launching to disable the host clipboard shortcuts.
+
 ### Resume a chat
 
 Each folder keeps its own saved chats across container runs. Use the session
@@ -133,7 +178,8 @@ docker image rm codex-sandbox:local
 The launcher:
 
 - uses `compose.yaml` as the auditable source of container runtime settings;
-- bind-mounts the selected workspace and its dedicated session store;
+- bind-mounts the selected workspace, its dedicated session store, and a
+  read-only directory of explicitly staged attachments;
 - rejects `/` as a workspace to prevent accidentally exposing the whole host;
 - runs as the invoking host UID/GID, not root;
 - uses a read-only container root filesystem and ephemeral home and `/tmp`;
