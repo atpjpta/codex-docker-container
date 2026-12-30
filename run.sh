@@ -242,9 +242,9 @@ compose_args=(
     --file "${SCRIPT_DIR}/compose.yaml"
 )
 
-# Rebuild images created before the entrypoint supported persistent history.
+# Rebuild images created with an older entrypoint.
 if [[ "${CODEX_REBUILD:-0}" == "1" ]] || \
-    [[ "$(docker image inspect --format '{{ index .Config.Labels "io.codex-sandbox.workspace-history" }}' "${image}" 2>/dev/null)" != "1" ]]; then
+    [[ "$(docker image inspect --format '{{ index .Config.Labels "io.codex-sandbox.entrypoint-version" }}' "${image}" 2>/dev/null)" != "1" ]]; then
     docker "${compose_args[@]}" build codex
 fi
 

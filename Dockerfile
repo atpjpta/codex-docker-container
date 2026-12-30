@@ -55,7 +55,7 @@ RUN mkdir -p /home/codex /workspace /var/lib/codex-history \
 # Keep authentication bootstrap logic in a small auditable entrypoint rather
 # than placing credentials or shell fragments in an image layer.
 COPY --chmod=0755 docker-entrypoint.sh /usr/local/bin/codex-entrypoint
-LABEL io.codex-sandbox.workspace-history="1"
+LABEL io.codex-sandbox.entrypoint-version="1"
 
 # Run Codex and every command it launches without root privileges.
 USER node

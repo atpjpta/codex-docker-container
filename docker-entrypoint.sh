@@ -14,6 +14,22 @@ umask 077
 mkdir -p "${CODEX_HOME}"
 printf 'cli_auth_credentials_store = "file"\n' >"${CODEX_HOME}/config.toml"
 
+# Give each ephemeral Codex home the same terminal formatting defaults.
+cat >"${CODEX_HOME}/AGENTS.md" <<'MATH'
+## Math in terminal replies
+
+Write equations as readable plain text using Unicode symbols and subscripts.
+In explanations, avoid raw LaTeX commands and math delimiters. Put longer
+equations on separate lines. Use parentheses for fractions and d/dt for
+time derivatives when combining marks would be hard to read. For example:
+
+    x(t) = x₀(t) + ε η(t)
+    dη/dt = J_f(x₀(t)) η(t)
+
+Preserve literal math syntax in code, files, and quotations, and provide
+LaTeX source whenever requested.
+MATH
+
 # Keep active and archived transcripts on the same mount so Codex can move
 # sessions between them. Share writer locks across containers for this folder.
 if [[ -n "${CODEX_WORKSPACE_HISTORY:-}" ]]; then
